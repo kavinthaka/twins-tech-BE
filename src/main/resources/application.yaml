@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: twins-tech-BE
+  datasource:
+    url: "jdbc:postgresql://localhost:5433/twins_tech"
+    username: "postgres"
+    password: "pgsql@123"
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
