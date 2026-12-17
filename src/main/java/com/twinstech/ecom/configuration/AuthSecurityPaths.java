@@ -11,6 +11,7 @@ public class AuthSecurityPaths {
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/auth/user-login"),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/auth/user-login-2fa/**"),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/auth/refresh-token"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/products/*/images"),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/v3/api-docs/**"),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/swagger-ui/**"),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/swagger-ui.html"));
