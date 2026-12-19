@@ -9,10 +9,12 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.SoftDelete;
 
 @Getter
 @Setter
 @Entity
+@SoftDelete(columnName = "is_deleted")
 @Table(name = "brands")
 public class Brand {
 
