@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SoftDeleteTest {
     @Autowired private EntityManager em;
     @Autowired private BrandRepository brands;
+    @Autowired private CategoryRepository categories;
     @Autowired private BrandService service;
 
     @Test
@@ -44,12 +45,14 @@ class SoftDeleteTest {
         em.persist(item);
         em.flush();
         assertTrue(brands.isInUse(brand.getId()));
+        assertTrue(categories.isInUse(category.getId()));
 
         em.remove(item);
         em.flush();
         em.clear();
         assertNull(em.find(StockItem.class, item.getId()));
         assertFalse(brands.isInUse(brand.getId()));
+        assertFalse(categories.isInUse(category.getId()));
 
         service.delete(brand.getId());
         em.remove(em.find(Category.class, category.getId()));
