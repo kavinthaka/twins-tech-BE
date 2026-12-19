@@ -6,6 +6,5 @@ public record CategoryResponse(
         String name,
         String slug,
         int displayOrder,
-        boolean active
-) {
+        boolean active) {
 }

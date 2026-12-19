@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -53,8 +54,11 @@ class CategoryControllerTest {
                 .andExpect(jsonPath("$.data.slug").value("new-" + key))
                 .andExpect(jsonPath("$.data.displayOrder").value(0))
                 .andExpect(jsonPath("$.data.active").value(false));
-        mvc.perform(get(PATH)).andExpect(jsonPath("$.data[*].id", hasItem(id)));
+        mvc.perform(get(PATH)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].id", hasItem(id)));
         mvc.perform(delete(path)).andExpect(status().isOk());
+        mvc.perform(get(PATH)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].id", not(hasItem(id))));
         mvc.perform(get(path)).andExpect(status().isNotFound());
     }
 
