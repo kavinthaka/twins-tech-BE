@@ -51,6 +51,60 @@ class StockItemControllerTest {
     }
 
     @Test
+    void pagesStockItemsInSkuOrderWhenNamesMatch() throws Exception {
+        String secondItem = body.replace(sku, sku + "-2");
+        mvc.perform(post(PATH).contentType(APPLICATION_JSON).content(secondItem)).andExpect(status().isCreated());
+        mvc.perform(post(PATH).contentType(APPLICATION_JSON).content(body)).andExpect(status().isCreated());
+
+        String categoryPath = PATH + "?categoryId=" + categoryId + "&size=1";
+        mvc.perform(get(categoryPath))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].sku").value(sku));
+        mvc.perform(get(categoryPath + "&page=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].sku").value(sku + "-2"));
+        mvc.perform(get(categoryPath + "&page=2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+        mvc.perform(get(PATH).param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1));
+    }
+
+    @Test
+    void rejectsInvalidPagination() throws Exception {
+        mvc.perform(get(PATH).param("page", "-1")).andExpect(status().isBadRequest());
+        mvc.perform(get(PATH).param("size", "0")).andExpect(status().isBadRequest());
+        mvc.perform(get(PATH).param("size", "101")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void filtersByCategoryAndExcludesDeletedItems() throws Exception {
+        String result = mvc.perform(post(PATH).contentType(APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(result, "$.data.id");
+        String otherName = sku + "-other";
+        Integer otherId = categories.create(new CategoryRequest(null, otherName, otherName, null, null)).id();
+
+        mvc.perform(get(PATH).param("categoryId", categoryId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(id))
+                .andExpect(jsonPath("$.data[0].brandId").value(brandId))
+                .andExpect(jsonPath("$.data[0].imageKeys[1]").value("side.jpg"))
+                .andExpect(jsonPath("$.data[0].specifications.ram").value(16));
+        mvc.perform(get(PATH).param("categoryId", otherId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+
+        mvc.perform(delete(PATH + "/" + id)).andExpect(status().isOk());
+        mvc.perform(get(PATH).param("categoryId", categoryId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    @Test
     void managesStockItems() throws Exception {
         String result = mvc.perform(post(PATH).contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())

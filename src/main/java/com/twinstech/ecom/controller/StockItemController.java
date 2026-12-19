@@ -6,7 +6,9 @@ import com.twinstech.ecom.dto.response.StockItemResponse;
 import com.twinstech.ecom.payload.PayloadResponse;
 import com.twinstech.ecom.service.StockItemService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -26,8 +28,12 @@ public class StockItemController {
     }
 
     @GetMapping
-    public PayloadResponse<List<StockItemResponse>> list() {
-        return PayloadResponse.success(StockItemMessages.LIST_RETRIEVED, service.list());
+    public PayloadResponse<List<StockItemResponse>> list(
+            @RequestParam(required = false) @Positive Integer categoryId,
+            @RequestParam(defaultValue = "0") @PositiveOrZero int page,
+            @RequestParam(defaultValue = "20") @Positive @Max(100) int size) {
+        List<StockItemResponse> items = service.list(categoryId, page, size);
+        return PayloadResponse.success(StockItemMessages.LIST_RETRIEVED, items);
     }
 
     @GetMapping("/{id}")

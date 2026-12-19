@@ -11,11 +11,13 @@ import com.twinstech.ecom.entity.StockItem;
 import com.twinstech.ecom.exception.CommonException;
 import com.twinstech.ecom.repository.BrandRepository;
 import com.twinstech.ecom.repository.CategoryRepository;
+import com.twinstech.ecom.repository.StockItemJdbcRepository;
 import com.twinstech.ecom.repository.StockItemRepository;
 import com.twinstech.ecom.service.StockItemService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,7 @@ public class StockItemServiceImpl implements StockItemService {
     private static final String UNIQUE_VIOLATION = "23505";
 
     private final StockItemRepository repository;
+    private final StockItemJdbcRepository stockItemJdbcRepository;
     private final CategoryRepository categories;
     private final BrandRepository brands;
 
@@ -42,8 +45,13 @@ public class StockItemServiceImpl implements StockItemService {
     }
 
     @Override
-    public List<StockItemResponse> list() {
-        List<StockItem> items = repository.findAll(Sort.by("name", "sku"));
+    public List<StockItemResponse> list(Integer categoryId, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by("name", "sku"));
+        if (categoryId != null) {
+            return stockItemJdbcRepository.findByCategoryId(categoryId, size, pageRequest.getOffset());
+        }
+
+        List<StockItem> items = repository.findAll(pageRequest).getContent();
         List<StockItemResponse> responses = new ArrayList<>();
 
         for (StockItem item : items) {
