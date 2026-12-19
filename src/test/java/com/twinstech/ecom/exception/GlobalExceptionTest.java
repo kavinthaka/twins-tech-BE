@@ -2,6 +2,7 @@ package com.twinstech.ecom.exception;
 
 import com.twinstech.ecom.controller.ProductImageController;
 import com.twinstech.ecom.service.ProductImageService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,9 +19,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class GlobalExceptionTest {
     private static final String PATH = "/api/products/1/images";
-    private final ProductImageService service = mock(ProductImageService.class);
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ProductImageController(service))
-            .setControllerAdvice(new GlobalException()).build();
+    private ProductImageService service;
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setup() {
+        service = mock(ProductImageService.class);
+        mvc = MockMvcBuilders.standaloneSetup(new ProductImageController(service))
+                .setControllerAdvice(new GlobalException()).build();
+    }
 
     @Test
     void defaultsBusinessErrorsToBadRequest() throws Exception {
