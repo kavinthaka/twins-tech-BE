@@ -16,6 +16,7 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,17 +52,29 @@ public class ProductImageServiceImpl implements ProductImageService {
 
     @Override
     public ImageTicket presign(long productId, ImageUpload upload) {
+        return signUpload("products/" + productId + "/", upload);
+    }
+
+    @Override
+    public List<ImageTicket> presignStockItemImages(List<ImageUpload> uploads) {
+        List<ImageTicket> tickets = new ArrayList<>();
+        for (ImageUpload upload : uploads) {
+            tickets.add(signUpload("products/stock-items/", upload));
+        }
+        return tickets;
+    }
+
+    private ImageTicket signUpload(String prefix, ImageUpload upload) {
         String extension = TYPES.get(upload.contentType());
         if (extension == null) throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);
         checkDomain();
         UUID id = UUID.randomUUID();
-        String key = "products/" + productId + "/" + id + "." + extension;
+        String key = prefix + id + "." + extension;
         var put = PutObjectRequest.builder().bucket(bucket).key(key)
                 .contentType(upload.contentType()).contentLength(upload.bytes()).ifNoneMatch("*").build();
         var signed = signer.presignPutObject(r -> r.signatureDuration(Duration.ofMinutes(5))
                 .putObjectRequest(put));
-//        repository.insert(id, productId, key, upload.contentType(), upload.bytes());
-        return new ImageTicket(id, signed.url().toString());
+        return new ImageTicket(id, signed.url().toString(), key);
     }
 
     @Override

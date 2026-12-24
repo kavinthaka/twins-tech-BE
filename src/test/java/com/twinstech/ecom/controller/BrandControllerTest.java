@@ -4,6 +4,7 @@ import com.twinstech.ecom.entity.Brand;
 import com.twinstech.ecom.exception.GlobalException;
 import com.twinstech.ecom.repository.BrandRepository;
 import com.twinstech.ecom.service.impl.BrandServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
@@ -20,9 +21,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class BrandControllerTest {
-    private final BrandRepository repository = mock(BrandRepository.class);
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new BrandController(new BrandServiceImpl(repository)))
-            .setControllerAdvice(new GlobalException()).build();
+    private BrandRepository repository;
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setup() {
+        repository = mock(BrandRepository.class);
+        mvc = MockMvcBuilders.standaloneSetup(new BrandController(new BrandServiceImpl(repository)))
+                .setControllerAdvice(new GlobalException()).build();
+    }
 
     @Test
     void managesBrands() throws Exception {

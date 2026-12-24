@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface ProductImageService {
+    List<ImageTicket> presignStockItemImages(List<ImageUpload> uploads);
     ImageTicket presign(long productId, ImageUpload upload);
     List<ImageTicket> presignImages(long productId, List<ImageUpload> uploads);
     ProductImageResponse confirm(long productId, UUID id);
