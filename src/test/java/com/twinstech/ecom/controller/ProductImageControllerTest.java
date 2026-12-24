@@ -35,7 +35,7 @@ class ProductImageControllerTest {
     @Test
     void wrapsImageResultsInSuccessResponses() throws Exception {
         var upload = new ImageUpload("image/png", 123);
-        var ticket = new ImageTicket(UUID.randomUUID(), "https://example.com/upload");
+        var ticket = new ImageTicket(UUID.randomUUID(), "https://example.com/upload", "products/1/image.png");
         var image = new ProductImageResponse(ticket.id(), "https://example.com/image.png");
         when(service.presign(1, upload)).thenReturn(ticket);
         when(service.presignImages(1, List.of(upload))).thenReturn(List.of(ticket));

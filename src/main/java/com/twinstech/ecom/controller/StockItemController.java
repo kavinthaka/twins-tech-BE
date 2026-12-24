@@ -1,14 +1,19 @@
 package com.twinstech.ecom.controller;
 
 import com.twinstech.ecom.constants.StockItemMessages;
+import com.twinstech.ecom.dto.request.ImageUpload;
 import com.twinstech.ecom.dto.request.StockItemRequest;
+import com.twinstech.ecom.dto.response.ImageTicket;
 import com.twinstech.ecom.dto.response.StockItemResponse;
 import com.twinstech.ecom.payload.PayloadResponse;
+import com.twinstech.ecom.service.ProductImageService;
 import com.twinstech.ecom.service.StockItemService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +25,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StockItemController {
     private final StockItemService service;
+    private final ProductImageService imageService;
+
+    @PostMapping("/images/presign/batch")
+    public PayloadResponse<List<ImageTicket>> presignImages(
+            @RequestBody @Size(min = 1, max = 5) List<@NotNull @Valid ImageUpload> uploads) {
+        List<ImageTicket> tickets = imageService.presignStockItemImages(uploads);
+        return PayloadResponse.success(StockItemMessages.UPLOAD_URLS_CREATED, tickets);
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

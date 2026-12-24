@@ -6,7 +6,9 @@ import com.twinstech.ecom.dto.request.CategoryRequest;
 import com.twinstech.ecom.exception.GlobalException;
 import com.twinstech.ecom.service.BrandService;
 import com.twinstech.ecom.service.CategoryService;
+import com.twinstech.ecom.service.ProductImageService;
 import com.twinstech.ecom.service.StockItemService;
+import com.twinstech.ecom.service.impl.ProductImageServiceImpl;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,10 +17,16 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.startsWith;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -29,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class StockItemControllerTest {
     private static final String PATH = "/api/stock-items";
     @Autowired private StockItemService service;
+    @Autowired private ProductImageService imageService;
     @Autowired private CategoryService categories;
     @Autowired private BrandService brands;
     @Autowired private EntityManager em;
@@ -40,7 +49,7 @@ class StockItemControllerTest {
 
     @BeforeEach
     void setup() {
-        mvc = MockMvcBuilders.standaloneSetup(new StockItemController(service))
+        mvc = MockMvcBuilders.standaloneSetup(new StockItemController(service, imageService))
                 .setControllerAdvice(new GlobalException()).build();
         categoryId = categories.create(new CategoryRequest(null, sku, sku, null, null)).id();
         brandId = brands.create(new BrandRequest(sku)).id();
@@ -48,6 +57,45 @@ class StockItemControllerTest {
                 {"sku":"%s","name":"Laptop","categoryId":%d,"brandId":%d,"price":125.50,
                  "imageKeys":["cover.jpg","side.jpg"],"specifications":{"ram":16}}
                 """.formatted(sku, categoryId, brandId);
+    }
+
+    @Test
+    void createsStockItemWithKeysFromBatchPresign() throws Exception {
+        AwsBasicCredentials credentials = AwsBasicCredentials.create("test", "test");
+        try (S3Presigner signer = S3Presigner.builder()
+                .region(Region.AP_SOUTHEAST_2)
+                .credentialsProvider(StaticCredentialsProvider.create(credentials))
+                .build()) {
+            ProductImageService images = new ProductImageServiceImpl(null, null, signer, "test-bucket", "cdn.example.com");
+            MockMvc localMvc = MockMvcBuilders.standaloneSetup(new StockItemController(service, images)).build();
+            String uploads = """
+                    [{"contentType":"image/png","bytes":123},{"contentType":"image/jpeg","bytes":456}]
+                    """;
+            String result = localMvc.perform(post(PATH + "/images/presign/batch")
+                            .contentType(APPLICATION_JSON).content(uploads))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data[0].uploadUrl").value(startsWith("https://")))
+                    .andExpect(jsonPath("$.data[0].imageKey").value(endsWith(".png")))
+                    .andExpect(jsonPath("$.data[1].imageKey").value(endsWith(".jpg")))
+                    .andReturn().getResponse().getContentAsString();
+            String firstKey = JsonPath.read(result, "$.data[0].imageKey");
+            String secondKey = JsonPath.read(result, "$.data[1].imageKey");
+            String request = body.replace("cover.jpg", firstKey).replace("side.jpg", secondKey);
+            mvc.perform(post(PATH).contentType(APPLICATION_JSON).content(request))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.data.imageKeys[0]").value(firstKey))
+                    .andExpect(jsonPath("$.data.imageKeys[1]").value(secondKey));
+        }
+    }
+
+    @Test
+    void rejectsInvalidImageBatches() throws Exception {
+        String path = PATH + "/images/presign/batch";
+        mvc.perform(post(path).contentType(APPLICATION_JSON).content("[]"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(path).contentType(APPLICATION_JSON).content("""
+                [{"contentType":"image/png","bytes":0}]
+                """)).andExpect(status().isBadRequest());
     }
 
     @Test
