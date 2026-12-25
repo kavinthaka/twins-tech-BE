@@ -56,10 +56,11 @@ public class ProductImageServiceImpl implements ProductImageService {
     }
 
     @Override
-    public List<ImageTicket> presignStockItemImages(List<ImageUpload> uploads) {
+    public List<ImageTicket> presignStockItemImages(Integer stockItemId, List<ImageUpload> uploads) {
+        String prefix = STOCK_ITEM_IMAGE_FOLDER + stockItemId + "/";
         List<ImageTicket> tickets = new ArrayList<>();
         for (ImageUpload upload : uploads) {
-            tickets.add(signUpload("products/stock-items/", upload));
+            tickets.add(signUpload(prefix, upload));
         }
         return tickets;
     }

@@ -67,7 +67,7 @@ public class StockItem {
 
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "image_keys", nullable = false, columnDefinition = "text[]")
-    private String[] imageKeys;
+    private String[] imageKeys = new String[0];
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")

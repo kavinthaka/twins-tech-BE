@@ -2,6 +2,8 @@ package com.twinstech.ecom.constants;
 
 public final class StockItemMessages {
     public static final String UPLOAD_URLS_CREATED = "Stock item upload URLs generated";
+    public static final String IMAGES_SAVED = "Stock item images saved";
+    public static final String INVALID_IMAGE_KEY = "Image does not belong to this stock item";
     public static final String CREATED = "Stock item created";
     public static final String LIST_RETRIEVED = "Stock items retrieved";
     public static final String RETRIEVED = "Stock item retrieved";

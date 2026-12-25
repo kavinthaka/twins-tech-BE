@@ -55,42 +55,61 @@ class StockItemControllerTest {
         brandId = brands.create(new BrandRequest(sku)).id();
         body = """
                 {"sku":"%s","name":"Laptop","categoryId":%d,"brandId":%d,"price":125.50,
-                 "imageKeys":["cover.jpg","side.jpg"],"specifications":{"ram":16}}
+                 "specifications":{"ram":16}}
                 """.formatted(sku, categoryId, brandId);
     }
 
     @Test
-    void createsStockItemWithKeysFromBatchPresign() throws Exception {
+    void savesImagesInTheStockItemFolder() throws Exception {
+        String created = mvc.perform(post(PATH).contentType(APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.imageKeys").isEmpty())
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(created, "$.data.id");
+        String imagesPath = PATH + "/" + id + "/images";
+        String folder = "stock-items/" + id + "/";
+
         AwsBasicCredentials credentials = AwsBasicCredentials.create("test", "test");
         try (S3Presigner signer = S3Presigner.builder()
                 .region(Region.AP_SOUTHEAST_2)
                 .credentialsProvider(StaticCredentialsProvider.create(credentials))
                 .build()) {
             ProductImageService images = new ProductImageServiceImpl(null, null, signer, "test-bucket", "cdn.example.com");
-            MockMvc localMvc = MockMvcBuilders.standaloneSetup(new StockItemController(service, images)).build();
+            MockMvc localMvc = MockMvcBuilders.standaloneSetup(new StockItemController(service, images))
+                    .setControllerAdvice(new GlobalException()).build();
             String uploads = """
                     [{"contentType":"image/png","bytes":123},{"contentType":"image/jpeg","bytes":456}]
                     """;
-            String result = localMvc.perform(post(PATH + "/images/presign/batch")
+            String result = localMvc.perform(post(imagesPath + "/presign/batch")
                             .contentType(APPLICATION_JSON).content(uploads))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.data[0].uploadUrl").value(startsWith("https://")))
+                    .andExpect(jsonPath("$.data[0].imageKey").value(startsWith(folder)))
                     .andExpect(jsonPath("$.data[0].imageKey").value(endsWith(".png")))
                     .andExpect(jsonPath("$.data[1].imageKey").value(endsWith(".jpg")))
                     .andReturn().getResponse().getContentAsString();
             String firstKey = JsonPath.read(result, "$.data[0].imageKey");
             String secondKey = JsonPath.read(result, "$.data[1].imageKey");
-            String request = body.replace("cover.jpg", firstKey).replace("side.jpg", secondKey);
-            mvc.perform(post(PATH).contentType(APPLICATION_JSON).content(request))
-                    .andExpect(status().isCreated())
+            String request = """
+                    {"imageKeys":["%s","%s"]}
+                    """.formatted(firstKey, secondKey);
+            mvc.perform(put(imagesPath).contentType(APPLICATION_JSON).content(request))
+                    .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.imageKeys[0]").value(firstKey))
                     .andExpect(jsonPath("$.data.imageKeys[1]").value(secondKey));
+
+            localMvc.perform(post(PATH + "/2147483647/images/presign/batch")
+                            .contentType(APPLICATION_JSON).content(uploads))
+                    .andExpect(status().isNotFound());
         }
+
+        mvc.perform(put(imagesPath).contentType(APPLICATION_JSON).content("""
+                {"imageKeys":["stock-items/other/cover.png"]}
+                """)).andExpect(status().isBadRequest());
     }
 
     @Test
     void rejectsInvalidImageBatches() throws Exception {
-        String path = PATH + "/images/presign/batch";
+        String path = PATH + "/1/images/presign/batch";
         mvc.perform(post(path).contentType(APPLICATION_JSON).content("[]"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post(path).contentType(APPLICATION_JSON).content("""
@@ -140,7 +159,6 @@ class StockItemControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(id))
                 .andExpect(jsonPath("$.data[0].brandId").value(brandId))
-                .andExpect(jsonPath("$.data[0].imageKeys[1]").value("side.jpg"))
                 .andExpect(jsonPath("$.data[0].specifications.ram").value(16));
         mvc.perform(get(PATH).param("categoryId", otherId.toString()))
                 .andExpect(status().isOk())
@@ -166,12 +184,11 @@ class StockItemControllerTest {
         mvc.perform(get(path)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.brandId").value(brandId))
                 .andExpect(jsonPath("$.data.categoryId").value(categoryId))
-                .andExpect(jsonPath("$.data.imageKeys[0]").value("cover.jpg"))
                 .andExpect(jsonPath("$.data.specifications.ram").value(16));
 
         String update = """
                 {"sku":"%s","name":"Laptop","categoryId":%d,"price":100,"qty":3,
-                 "itemCondition":"USED","imageKeys":["new.jpg"],"version":0,"active":false}
+                 "itemCondition":"USED","version":0,"active":false}
                 """.formatted(sku, categoryId);
         mvc.perform(put(path).contentType(APPLICATION_JSON).content(update))
                 .andExpect(status().isOk())
@@ -199,16 +216,14 @@ class StockItemControllerTest {
         Integer id = JsonPath.read(result, "$.data.id");
         String staleUpdate = """
                 {"sku":"%s","name":"Laptop","categoryId":%d,"price":125.50,
-                 "imageKeys":["cover.jpg"],"version":9}
+                 "version":9}
                 """.formatted(sku, categoryId);
         mvc.perform(put(PATH + "/" + id).contentType(APPLICATION_JSON).content(staleUpdate))
                 .andExpect(status().isConflict());
     }
 
     @Test
-    void rejectsInvalidImagesAndPrices() throws Exception {
-        mvc.perform(post(PATH).contentType(APPLICATION_JSON).content(body.replace("cover.jpg", " ")))
-                .andExpect(status().isBadRequest());
+    void rejectsInvalidPrices() throws Exception {
         mvc.perform(post(PATH).contentType(APPLICATION_JSON).content(body.replace("125.50", "-1")))
                 .andExpect(status().isBadRequest());
     }

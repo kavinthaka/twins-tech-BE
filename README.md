@@ -1,15 +1,17 @@
 # twins-tech-BE
 
-## Upload images before creating a stock item
+## Save a stock item, then its images
 
-1. POST an array such as `[{"contentType":"image/png","bytes":12345}]` to
-   `/api/stock-items/images/presign/batch`. Send one to five JPEG, PNG or WebP files
+1. POST the details to `/api/stock-items`. The response returns the item `id` under `data`.
+2. POST an array such as `[{"contentType":"image/png","bytes":12345}]` to
+   `/api/stock-items/{id}/images/presign/batch`. Send one to five JPEG, PNG or WebP files
    of up to 5 MiB each. The response lists tickets in request order under `data`.
-2. PUT each raw file to its ticket's `uploadUrl` within five minutes. Set the matching
+   The images are stored under `stock-items/{id}/` in the bucket.
+3. PUT each raw file to its ticket's `uploadUrl` within five minutes. Set the matching
    `Content-Type` and `If-None-Match: *`. The browser supplies the content length.
-3. Once every PUT succeeds, POST the stock item to `/api/stock-items` with the
-   returned `imageKey` values in the `imageKeys` array, cover image first.
-   Creation stores the keys without checking S3. No product ID or confirmation call is required.
+4. Once every PUT succeeds, PUT `{"imageKeys":["..."]}` to `/api/stock-items/{id}/images`
+   with the returned `imageKey` values, cover image first.
+   The keys are stored without checking S3. If an upload fails, repeat steps 2 to 4 with the same `id`.
 
 ## Product images
 
