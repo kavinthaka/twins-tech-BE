@@ -9,7 +9,6 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Map;
 
 public record StockItemRequest(
@@ -21,7 +20,6 @@ public record StockItemRequest(
         ItemCondition itemCondition,
         @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal price,
         @PositiveOrZero Integer qty,
-        @NotNull @Size(min = 1, max = 5) List<@NotBlank String> imageKeys,
         Map<String, Object> specifications,
         Boolean active,
         @PositiveOrZero Long version

@@ -2,6 +2,7 @@ package com.twinstech.ecom.controller;
 
 import com.twinstech.ecom.constants.StockItemMessages;
 import com.twinstech.ecom.dto.request.ImageUpload;
+import com.twinstech.ecom.dto.request.StockItemImagesRequest;
 import com.twinstech.ecom.dto.request.StockItemRequest;
 import com.twinstech.ecom.dto.response.ImageTicket;
 import com.twinstech.ecom.dto.response.StockItemResponse;
@@ -27,11 +28,19 @@ public class StockItemController {
     private final StockItemService service;
     private final ProductImageService imageService;
 
-    @PostMapping("/images/presign/batch")
+    @PostMapping("/{id}/images/presign/batch")
     public PayloadResponse<List<ImageTicket>> presignImages(
+            @PathVariable @Positive Integer id,
             @RequestBody @Size(min = 1, max = 5) List<@NotNull @Valid ImageUpload> uploads) {
-        List<ImageTicket> tickets = imageService.presignStockItemImages(uploads);
+        service.getById(id);
+        List<ImageTicket> tickets = imageService.presignStockItemImages(id, uploads);
         return PayloadResponse.success(StockItemMessages.UPLOAD_URLS_CREATED, tickets);
+    }
+
+    @PutMapping("/{id}/images")
+    public PayloadResponse<StockItemResponse> saveImages(@PathVariable @Positive Integer id,
+                                                         @Valid @RequestBody StockItemImagesRequest request) {
+        return PayloadResponse.success(StockItemMessages.IMAGES_SAVED, service.saveImages(id, request));
     }
 
     @PostMapping

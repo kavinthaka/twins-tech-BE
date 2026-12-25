@@ -3,6 +3,7 @@ package com.twinstech.ecom.service.impl;
 import com.twinstech.ecom.constants.BrandMessages;
 import com.twinstech.ecom.constants.CategoryMessages;
 import com.twinstech.ecom.constants.StockItemMessages;
+import com.twinstech.ecom.dto.request.StockItemImagesRequest;
 import com.twinstech.ecom.dto.request.StockItemRequest;
 import com.twinstech.ecom.dto.response.StockItemResponse;
 import com.twinstech.ecom.entity.Brand;
@@ -13,6 +14,7 @@ import com.twinstech.ecom.repository.BrandRepository;
 import com.twinstech.ecom.repository.CategoryRepository;
 import com.twinstech.ecom.repository.StockItemJdbcRepository;
 import com.twinstech.ecom.repository.StockItemRepository;
+import com.twinstech.ecom.service.ProductImageService;
 import com.twinstech.ecom.service.StockItemService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -77,6 +79,26 @@ public class StockItemServiceImpl implements StockItemService {
 
     @Override
     @Transactional
+    public StockItemResponse saveImages(Integer id, StockItemImagesRequest request) {
+        StockItem item = findItem(id);
+        String prefix = ProductImageService.STOCK_ITEM_IMAGE_FOLDER + id + "/";
+        for (String imageKey : request.imageKeys()) {
+            if (!imageKey.startsWith(prefix)) {
+                throw new CommonException(HttpStatus.BAD_REQUEST.value(), StockItemMessages.INVALID_IMAGE_KEY);
+            }
+        }
+
+        item.setImageKeys(request.imageKeys().toArray(new String[0]));
+        try {
+            StockItem savedItem = repository.saveAndFlush(item);
+            return toResponse(savedItem);
+        } catch (OptimisticLockingFailureException ex) {
+            throw new CommonException(HttpStatus.CONFLICT.value(), StockItemMessages.STALE);
+        }
+    }
+
+    @Override
+    @Transactional
     public void delete(Integer id) {
         StockItem item = findItem(id);
         try {
@@ -117,7 +139,6 @@ public class StockItemServiceImpl implements StockItemService {
         item.setItemCondition(request.itemCondition());
         item.setPrice(request.price());
         item.setQty(request.qty());
-        item.setImageKeys(request.imageKeys().toArray(new String[0]));
         item.setSpecifications(request.specifications());
         item.setActive(request.active());
 
