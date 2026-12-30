@@ -1,8 +1,10 @@
 package com.twinstech.ecom.repository;
 
+import com.twinstech.ecom.dto.request.BrandRequest;
 import com.twinstech.ecom.entity.Brand;
 import com.twinstech.ecom.entity.Category;
 import com.twinstech.ecom.entity.StockItem;
+import com.twinstech.ecom.exception.CommonException;
 import com.twinstech.ecom.service.BrandService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,15 @@ class SoftDeleteTest {
     @Autowired private BrandRepository brands;
     @Autowired private CategoryRepository categories;
     @Autowired private BrandService service;
+
+    @Test
+    void rejectsBrandNamesThatDifferOnlyByCase() {
+        String name = "Brand-" + UUID.randomUUID();
+        service.create(new BrandRequest(name));
+
+        assertThrows(CommonException.class,
+                () -> service.create(new BrandRequest(name.toUpperCase())));
+    }
 
     @Test
     void deletesPreserveRowsAndExcludeThemFromQueries() {
