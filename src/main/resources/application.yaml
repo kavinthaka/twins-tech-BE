@@ -19,3 +19,8 @@ spring:
       region: ap-southeast-2
     cloudfront:
       base-url: d29jo2xe5aqsv8.cloudfront.net
+
+logging:
+  level:
+    org.hibernate.SQL: debug
+    org.hibernate.orm.jdbc.bind: trace
