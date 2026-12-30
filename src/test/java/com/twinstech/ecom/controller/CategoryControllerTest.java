@@ -83,4 +83,12 @@ class CategoryControllerTest {
                 {"name":"other-%s","slug":"%s"}
                 """.formatted(key, key))).andExpect(status().isConflict());
     }
+
+    @Test
+    void rejectsNamesThatDifferOnlyByCase() throws Exception {
+        service.create(new CategoryRequest(null, "Category-" + key, key, null, null));
+        mvc.perform(post(PATH).contentType(APPLICATION_JSON).content("""
+                {"name":"CATEGORY-%s","slug":"other-%s"}
+                """.formatted(key, key))).andExpect(status().isConflict());
+    }
 }

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX uk_brands_name_lower ON brands (lower(name));
