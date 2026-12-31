@@ -159,6 +159,8 @@ class StockItemControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(id))
                 .andExpect(jsonPath("$.data[0].brandId").value(brandId))
+                .andExpect(jsonPath("$.data[0].categoryName").value(sku))
+                .andExpect(jsonPath("$.data[0].brandName").value(sku))
                 .andExpect(jsonPath("$.data[0].specifications.ram").value(16));
         mvc.perform(get(PATH).param("categoryId", otherId.toString()))
                 .andExpect(status().isOk())
@@ -184,6 +186,8 @@ class StockItemControllerTest {
         mvc.perform(get(path)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.brandId").value(brandId))
                 .andExpect(jsonPath("$.data.categoryId").value(categoryId))
+                .andExpect(jsonPath("$.data.categoryName").value(sku))
+                .andExpect(jsonPath("$.data.brandName").value(sku))
                 .andExpect(jsonPath("$.data.specifications.ram").value(16));
 
         String update = """
@@ -196,6 +200,11 @@ class StockItemControllerTest {
                 .andExpect(jsonPath("$.data.qty").value(3))
                 .andExpect(jsonPath("$.data.version").value(1));
         em.clear();
+        mvc.perform(get(PATH).param("categoryId", categoryId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(id))
+                .andExpect(jsonPath("$.data[0].categoryName").value(sku))
+                .andExpect(jsonPath("$.data[0].brandName").doesNotExist());
         mvc.perform(get(PATH)).andExpect(jsonPath("$.data[*].id", hasItem(id)));
         mvc.perform(delete(path)).andExpect(status().isOk());
         em.clear();

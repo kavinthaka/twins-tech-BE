@@ -22,12 +22,18 @@ public class StockItemJdbcRepository {
 
     public List<StockItemResponse> findByCategoryId(Integer categoryId, int limit, long offset) {
         String sql = """
-                SELECT id, sku, name, description, category_id, brand_id, item_condition,
-                       price, qty, image_keys, specifications, is_active, created_at, updated_at, version
-                FROM stock_items
-                WHERE category_id = :categoryId
-                  AND is_deleted = false
-                ORDER BY name, sku
+                SELECT item.id, item.sku, item.name, item.description,
+                       item.category_id, category.name AS category_name,
+                       item.brand_id, brand.name AS brand_name,
+                       item.item_condition, item.price, item.qty, item.image_keys,
+                       item.specifications, item.is_active, item.created_at,
+                       item.updated_at, item.version
+                FROM stock_items item
+                JOIN categories category ON category.id = item.category_id
+                LEFT JOIN brands brand ON brand.id = item.brand_id
+                WHERE item.category_id = :categoryId
+                  AND item.is_deleted = false
+                ORDER BY item.name, item.sku
                 LIMIT :limit OFFSET :offset
                 """;
 
@@ -41,7 +47,8 @@ public class StockItemJdbcRepository {
     private StockItemResponse mapStockItem(ResultSet row, int rowNumber) throws SQLException {
         String[] imageKeys = (String[]) row.getArray("image_keys").getArray();
         String json = row.getString("specifications");
-        Map<String, Object> specifications = objectMapper.readValue(json, new TypeReference<>() {});
+        Map<String, Object> specifications = objectMapper.readValue(json, new TypeReference<>() {
+        });
 
         return new StockItemResponse(
                 row.getInt("id"),
@@ -49,7 +56,9 @@ public class StockItemJdbcRepository {
                 row.getString("name"),
                 row.getString("description"),
                 row.getInt("category_id"),
+                row.getString("category_name"),
                 row.getObject("brand_id", Integer.class),
+                row.getString("brand_name"),
                 ItemCondition.valueOf(row.getString("item_condition")),
                 row.getBigDecimal("price"),
                 row.getInt("qty"),
