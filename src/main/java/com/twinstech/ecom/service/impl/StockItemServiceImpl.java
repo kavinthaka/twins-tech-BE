@@ -158,8 +158,10 @@ public class StockItemServiceImpl implements StockItemService {
 
     private static StockItemResponse toResponse(StockItem item) {
         Integer brandId = null;
+        String brandName = null;
         if (item.getBrand() != null) {
             brandId = item.getBrand().getId();
+            brandName = item.getBrand().getName();
         }
 
         return new StockItemResponse(
@@ -168,7 +170,9 @@ public class StockItemServiceImpl implements StockItemService {
                 item.getName(),
                 item.getDescription(),
                 item.getCategory().getId(),
+                item.getCategory().getName(),
                 brandId,
+                brandName,
                 item.getItemCondition(),
                 item.getPrice(),
                 item.getQty(),
